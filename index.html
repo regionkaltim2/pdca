@@ -57,7 +57,7 @@
             display: block;
             margin: 0;
             padding: 0;
-            background: #0f172a;
+            background: #f1f5f9;
         }
 
         /* LOADING SCREEN */
@@ -190,8 +190,7 @@
             class="gas-frame"
             credentialless
             allow="geolocation; microphone; camera; clipboard-write; clipboard-read; fullscreen"
-            scrolling="yes"
-            onload="hideLoading()">
+            scrolling="yes">
         </iframe>
     </div>
 
@@ -214,6 +213,10 @@
                 var params = new URLSearchParams(window.location.search || "");
                 // Hapus parameter internal peluncuran PWA agar URL GAS tetap bersih
                 params.delete("source");
+                // Anti-cache khusus scan ulang QR Presensi agar 1 HP dapat memindai berkali-kali untuk banyak peserta
+                if (params.has("session") || params.has("sessionId")) {
+                    params.set("_ts", String(Date.now()));
+                }
                 var qs = params.toString();
                 return qs ? (GAS_BASE_URL + "?" + qs) : GAS_BASE_URL;
             } catch (e) {
@@ -282,9 +285,22 @@
             }, 14000);
 
             if (frame) {
+                frame.onload = function () {
+                    var currentSrc = frame.getAttribute("src") || "";
+                    if (currentSrc && currentSrc !== "about:blank") {
+                        hideLoading();
+                    }
+                };
                 frame.src = targetUrl;
             }
         }
+
+        // Tangani pemulihan tab dari BFCache (Chrome / Samsung Browser) saat peserta lain scan ulang QR di HP yang sama
+        window.addEventListener("pageshow", function (event) {
+            if (event && event.persisted) {
+                reloadGasFrame();
+            }
+        });
 
         function resizeApp() {
             var frame = document.getElementById("gasFrame");
