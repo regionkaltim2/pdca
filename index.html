@@ -110,36 +110,6 @@
             justify-content: center;
         }
 
-        /* BANNER BANTUAN RINGAN (Hanya tampil jika GAS gagal kirim sinyal PDCA_APP_READY) */
-        .help-banner {
-            position: fixed;
-            left: 12px;
-            right: 12px;
-            bottom: 14px;
-            max-width: 640px;
-            margin: 0 auto;
-            background: rgba(15, 23, 42, 0.95);
-            color: #f8fafc;
-            border: 1px solid rgba(148, 163, 184, 0.32);
-            border-radius: 12px;
-            padding: 10px 12px;
-            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
-            z-index: 9500;
-            display: none;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            font-size: 12px;
-            line-height: 1.4;
-        }
-
-        .help-banner-actions {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            flex-shrink: 0;
-        }
-
         /* TOMBOL PASANG PWA (Muncul otomatis jika browser mendukung instalasi & belum terpasang) */
         .pwa-install-pill {
             position: fixed;
@@ -221,21 +191,8 @@
             credentialless
             allow="geolocation; microphone; camera; clipboard-write; clipboard-read; fullscreen"
             scrolling="yes"
-            onload="handleFrameLoad()">
+            onload="hideLoading()">
         </iframe>
-    </div>
-
-    <!-- BANNER BANTUAN OTOMATIS (Jika tampil error Google Drive / multi-akun) -->
-    <div id="helpBanner" class="help-banner" role="status">
-        <div>
-            <strong>Halaman tampil error Google Drive?</strong>
-            Gunakan <strong>Mode Samaran (Incognito)</strong> atau profil Chrome tanpa akun Google agar tidak bentrok multi-akun.
-        </div>
-        <div class="help-banner-actions">
-            <button type="button" class="btn-pill btn-primary" onclick="reloadGasFrame()">Muat Ulang</button>
-            <a id="directOpenHelpLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-pill btn-ghost">Tab Baru</a>
-            <button type="button" class="btn-close" aria-label="Tutup" onclick="dismissHelpBanner()">&times;</button>
-        </div>
     </div>
 
     <!-- TOMBOL PASANG PWA TERISOLASI (/pdca/) -->
@@ -248,8 +205,6 @@
 
     <script>
         var GAS_BASE_URL = "https://script.google.com/macros/s/AKfycbzLB9F9dWpjt69cf3aZ_m5qZTF1Y3x08Phxju6N6ZYw272bCHHKk7meRLlQy6jtmsSgPQ/exec";
-        var isAppReadySignaled = false;
-        var helpCheckTimer = null;
         var slowLoadTimer = null;
         var maxLoadTimer = null;
         var deferredInstallPrompt = null;
@@ -279,27 +234,7 @@
             }, 400);
         }
 
-        function handleFrameLoad() {
-            hideLoading();
-            if (helpCheckTimer) clearTimeout(helpCheckTimer);
-            // Jika dalam 4.5 detik tidak menerima sinyal PDCA_APP_READY dari aplikasi GAS,
-            // tampilkan banner bantuan non-blokir (antisipasi halaman error Google Drive)
-            helpCheckTimer = setTimeout(function () {
-                if (!isAppReadySignaled) {
-                    var banner = document.getElementById("helpBanner");
-                    if (banner) banner.style.display = "flex";
-                }
-            }, 4500);
-        }
-
-        function dismissHelpBanner() {
-            var banner = document.getElementById("helpBanner");
-            if (banner) banner.style.display = "none";
-        }
-
         function reloadGasFrame() {
-            isAppReadySignaled = false;
-            dismissHelpBanner();
             var loader = document.getElementById("loading");
             var slowBox = document.getElementById("loadingSlowActions");
             if (slowBox) slowBox.style.display = "none";
@@ -332,9 +267,7 @@
 
             var frame = document.getElementById("gasFrame");
             var slowLink = document.getElementById("directOpenSlowLink");
-            var helpLink = document.getElementById("directOpenHelpLink");
             if (slowLink) slowLink.href = targetUrl;
-            if (helpLink) helpLink.href = targetUrl;
 
             if (slowLoadTimer) clearTimeout(slowLoadTimer);
             if (maxLoadTimer) clearTimeout(maxLoadTimer);
@@ -352,16 +285,6 @@
                 frame.src = targetUrl;
             }
         }
-
-        // Terima sinyal resmi dari JS_Core.html bahwa aplikasi PDCA sudah tampil normal
-        window.addEventListener("message", function (event) {
-            if (event && event.data && event.data.type === "PDCA_APP_READY") {
-                isAppReadySignaled = true;
-                if (helpCheckTimer) { clearTimeout(helpCheckTimer); helpCheckTimer = null; }
-                dismissHelpBanner();
-                hideLoading();
-            }
-        });
 
         function resizeApp() {
             var frame = document.getElementById("gasFrame");
