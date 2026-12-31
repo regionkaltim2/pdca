@@ -6,7 +6,7 @@
  */
 
 const CACHE_PREFIX = "pdca-kaltim2-pwa-";
-const CACHE_NAME = CACHE_PREFIX + "v1";
+const CACHE_NAME = CACHE_PREFIX + "v2";
 
 const PRECACHE_ASSETS = [
   "./",
@@ -62,6 +62,9 @@ self.addEventListener("fetch", function (event) {
   var scopeUrl = new URL(self.registration.scope);
   if (reqUrl.origin !== scopeUrl.origin) return;
   if (reqUrl.pathname.indexOf(scopeUrl.pathname) !== 0) return;
+
+  // Jangan pernah cache tautan scan QR Presensi (?session=...) agar scan ulang di HP yang sama selalu segar
+  if (reqUrl.searchParams.has("session") || reqUrl.searchParams.has("sessionId")) return;
 
   // Navigasi / index.html -> Network First agar update portal langsung terasa
   if (event.request.mode === "navigate" || reqUrl.pathname.endsWith("/") || reqUrl.pathname.endsWith("/index.html")) {
