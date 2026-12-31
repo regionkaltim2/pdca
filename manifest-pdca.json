@@ -1,0 +1,35 @@
+{
+  "id": "/pdca/",
+  "name": "PDCA Tracking — Reg Kaltim 2",
+  "short_name": "PDCA Kaltim 2",
+  "description": "PDCA-Tracking Management System · Monitoring PICA, Genba & Presensi Rapat Reg Kaltim 2",
+  "start_url": "/pdca/?source=pwa",
+  "scope": "/pdca/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#0F172A",
+  "theme_color": "#1E3A8A",
+  "lang": "id",
+  "categories": ["business", "productivity"],
+  "icons": [
+    {
+      "src": "./icon-pdca-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-pdca-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-pdca-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

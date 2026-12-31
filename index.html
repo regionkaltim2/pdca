@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>PDCA Tracking — Reg Kaltim 2</title>
+
+    <!-- PWA Metadata Terisolasi Khusus /pdca/ -->
+    <meta name="description" content="PDCA-Tracking Management System · Monitoring PICA, Genba & Presensi Rapat Reg Kaltim 2">
+    <meta name="theme-color" content="#1E3A8A">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="PDCA Kaltim 2">
+    <link rel="manifest" href="./manifest-pdca.json">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon-pdca-192.png">
+    <link rel="apple-touch-icon" sizes="192x192" href="./icon-pdca-192.png">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            height: 100dvh;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background: #0f172a;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        /* CONTAINER UTAMA */
+        .app-wrapper {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            background: #0f172a;
+        }
+
+        /* IFRAME GOOGLE APPS SCRIPT (dengan fallback 100% untuk HP lawas + 100dvh untuk modern) */
+        .gas-frame {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            height: 100dvh;
+            border: none;
+            display: block;
+            margin: 0;
+            padding: 0;
+            background: #0f172a;
+        }
+
+        /* LOADING SCREEN */
+        .loading-screen {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            height: 100dvh;
+            background: linear-gradient(155deg, #0b1938 0%, #16306e 55%, #0f172a 100%);
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            z-index: 9999;
+            transition: opacity 0.4s ease, visibility 0.4s ease;
+        }
+
+        .spinner {
+            width: 46px;
+            height: 46px;
+            border: 4px solid rgba(255, 255, 255, 0.14);
+            border-left-color: #38bdf8;
+            border-radius: 50%;
+            animation: spin 0.95s linear infinite;
+            margin-bottom: 16px;
+        }
+
+        .loading-text {
+            font-weight: 700;
+            font-size: 14px;
+            letter-spacing: 0.3px;
+            text-align: center;
+        }
+
+        .loading-sub {
+            margin-top: 6px;
+            font-size: 12px;
+            color: rgba(203, 213, 225, 0.85);
+            text-align: center;
+        }
+
+        .loading-slow-actions {
+            margin-top: 18px;
+            display: none;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        /* BANNER BANTUAN RINGAN (Hanya tampil jika GAS gagal kirim sinyal PDCA_APP_READY) */
+        .help-banner {
+            position: fixed;
+            left: 12px;
+            right: 12px;
+            bottom: 14px;
+            max-width: 640px;
+            margin: 0 auto;
+            background: rgba(15, 23, 42, 0.95);
+            color: #f8fafc;
+            border: 1px solid rgba(148, 163, 184, 0.32);
+            border-radius: 12px;
+            padding: 10px 12px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+            z-index: 9500;
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 12px;
+            line-height: 1.4;
+        }
+
+        .help-banner-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        /* TOMBOL PASANG PWA (Muncul otomatis jika browser mendukung instalasi & belum terpasang) */
+        .pwa-install-pill {
+            position: fixed;
+            right: 14px;
+            bottom: 14px;
+            z-index: 9400;
+            display: none;
+            align-items: center;
+            gap: 8px;
+            background: #1e3a8a;
+            color: #ffffff;
+            border: 1px solid rgba(147, 197, 253, 0.45);
+            border-radius: 999px;
+            padding: 8px 12px 8px 14px;
+            font-size: 12px;
+            font-weight: 700;
+            box-shadow: 0 10px 24px rgba(15, 23, 42, 0.35);
+        }
+
+        .btn-pill {
+            border: none;
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-size: 11.5px;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+        }
+
+        .btn-primary {
+            background: #2563eb;
+            color: #ffffff;
+        }
+
+        .btn-ghost {
+            background: rgba(255, 255, 255, 0.12);
+            color: #e2e8f0;
+        }
+
+        .btn-close {
+            background: transparent;
+            color: #cbd5e1;
+            border: none;
+            font-size: 16px;
+            line-height: 1;
+            cursor: pointer;
+            padding: 2px 5px;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- LOADING SCREEN -->
+    <div id="loading" class="loading-screen">
+        <div class="spinner"></div>
+        <p class="loading-text">Memuat PDCA Tracking — Reg Kaltim 2...</p>
+        <p class="loading-sub">Menghubungkan ke server operasional</p>
+        <div id="loadingSlowActions" class="loading-slow-actions">
+            <button type="button" class="btn-pill btn-primary" onclick="reloadGasFrame()">Muat Ulang</button>
+            <a id="directOpenSlowLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-pill btn-ghost">Buka Langsung</a>
+        </div>
+    </div>
+
+    <!-- APLIKASI GOOGLE APPS SCRIPT (credentialless mencegah konflik multi-akun Google di Chrome/Edge) -->
+    <div class="app-wrapper">
+        <iframe
+            id="gasFrame"
+            class="gas-frame"
+            credentialless
+            allow="geolocation; microphone; camera; clipboard-write; clipboard-read; fullscreen"
+            scrolling="yes"
+            onload="handleFrameLoad()">
+        </iframe>
+    </div>
+
+    <!-- BANNER BANTUAN OTOMATIS (Jika tampil error Google Drive / multi-akun) -->
+    <div id="helpBanner" class="help-banner" role="status">
+        <div>
+            <strong>Halaman tampil error Google Drive?</strong>
+            Gunakan <strong>Mode Samaran (Incognito)</strong> atau profil Chrome tanpa akun Google agar tidak bentrok multi-akun.
+        </div>
+        <div class="help-banner-actions">
+            <button type="button" class="btn-pill btn-primary" onclick="reloadGasFrame()">Muat Ulang</button>
+            <a id="directOpenHelpLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-pill btn-ghost">Tab Baru</a>
+            <button type="button" class="btn-close" aria-label="Tutup" onclick="dismissHelpBanner()">&times;</button>
+        </div>
+    </div>
+
+    <!-- TOMBOL PASANG PWA TERISOLASI (/pdca/) -->
+    <div id="pwaInstallPill" class="pwa-install-pill">
+        <button type="button" class="btn-pill btn-primary" style="padding:4px 10px;border-radius:999px;" onclick="triggerPwaInstall()">
+            &#8681; Pasang PDCA Kaltim 2
+        </button>
+        <button type="button" class="btn-close" aria-label="Tutup" onclick="dismissPwaInstallPill()">&times;</button>
+    </div>
+
+    <script>
+        var GAS_BASE_URL = "https://script.google.com/macros/s/AKfycbzLB9F9dWpjt69cf3aZ_m5qZTF1Y3x08Phxju6N6ZYw272bCHHKk7meRLlQy6jtmsSgPQ/exec";
+        var isAppReadySignaled = false;
+        var helpCheckTimer = null;
+        var slowLoadTimer = null;
+        var maxLoadTimer = null;
+        var deferredInstallPrompt = null;
+
+        function buildTargetGasUrl() {
+            try {
+                var params = new URLSearchParams(window.location.search || "");
+                // Hapus parameter internal peluncuran PWA agar URL GAS tetap bersih
+                params.delete("source");
+                var qs = params.toString();
+                return qs ? (GAS_BASE_URL + "?" + qs) : GAS_BASE_URL;
+            } catch (e) {
+                return GAS_BASE_URL;
+            }
+        }
+
+        function hideLoading() {
+            var loader = document.getElementById("loading");
+            if (!loader) return;
+            if (slowLoadTimer) { clearTimeout(slowLoadTimer); slowLoadTimer = null; }
+            if (maxLoadTimer) { clearTimeout(maxLoadTimer); maxLoadTimer = null; }
+
+            loader.style.opacity = "0";
+            loader.style.visibility = "hidden";
+            setTimeout(function () {
+                loader.style.display = "none";
+            }, 400);
+        }
+
+        function handleFrameLoad() {
+            hideLoading();
+            if (helpCheckTimer) clearTimeout(helpCheckTimer);
+            // Jika dalam 4.5 detik tidak menerima sinyal PDCA_APP_READY dari aplikasi GAS,
+            // tampilkan banner bantuan non-blokir (antisipasi halaman error Google Drive)
+            helpCheckTimer = setTimeout(function () {
+                if (!isAppReadySignaled) {
+                    var banner = document.getElementById("helpBanner");
+                    if (banner) banner.style.display = "flex";
+                }
+            }, 4500);
+        }
+
+        function dismissHelpBanner() {
+            var banner = document.getElementById("helpBanner");
+            if (banner) banner.style.display = "none";
+        }
+
+        function reloadGasFrame() {
+            isAppReadySignaled = false;
+            dismissHelpBanner();
+            var loader = document.getElementById("loading");
+            var slowBox = document.getElementById("loadingSlowActions");
+            if (slowBox) slowBox.style.display = "none";
+            if (loader) {
+                loader.style.display = "flex";
+                loader.style.opacity = "1";
+                loader.style.visibility = "visible";
+            }
+            mountGasFrame();
+        }
+
+        function isIosDevice() {
+            var ua = (navigator.userAgent || "").toLowerCase();
+            var isStandardIos = /iphone|ipad|ipod/.test(ua);
+            var isModernIpad = (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+            return isStandardIos || isModernIpad;
+        }
+
+        function mountGasFrame() {
+            var targetUrl = buildTargetGasUrl();
+
+            // Khusus iPhone / iPad (iOS WebKit): Apple ITP memblokir third-party cookie di dalam iframe lintas-domain.
+            // Alihkan langsung ke URL GAS (/exec + ?session=...) agar aplikasi & QR presensi terbuka lancar di iPhone.
+            if (isIosDevice()) {
+                var subEl = document.querySelector(".loading-sub");
+                if (subEl) subEl.textContent = "Mengarahkan otomatis untuk perangkat iOS...";
+                window.location.replace(targetUrl);
+                return;
+            }
+
+            var frame = document.getElementById("gasFrame");
+            var slowLink = document.getElementById("directOpenSlowLink");
+            var helpLink = document.getElementById("directOpenHelpLink");
+            if (slowLink) slowLink.href = targetUrl;
+            if (helpLink) helpLink.href = targetUrl;
+
+            if (slowLoadTimer) clearTimeout(slowLoadTimer);
+            if (maxLoadTimer) clearTimeout(maxLoadTimer);
+
+            slowLoadTimer = setTimeout(function () {
+                var slowBox = document.getElementById("loadingSlowActions");
+                if (slowBox) slowBox.style.display = "flex";
+            }, 6000);
+
+            maxLoadTimer = setTimeout(function () {
+                hideLoading();
+            }, 14000);
+
+            if (frame) {
+                frame.src = targetUrl;
+            }
+        }
+
+        // Terima sinyal resmi dari JS_Core.html bahwa aplikasi PDCA sudah tampil normal
+        window.addEventListener("message", function (event) {
+            if (event && event.data && event.data.type === "PDCA_APP_READY") {
+                isAppReadySignaled = true;
+                if (helpCheckTimer) { clearTimeout(helpCheckTimer); helpCheckTimer = null; }
+                dismissHelpBanner();
+                hideLoading();
+            }
+        });
+
+        function resizeApp() {
+            var frame = document.getElementById("gasFrame");
+            if (!frame) return;
+            var supportsDvh = (typeof CSS !== "undefined" && typeof CSS.supports === "function" && CSS.supports("height", "100dvh"));
+            frame.style.top = "0px";
+            frame.style.height = supportsDvh ? "100dvh" : (window.innerHeight + "px");
+        }
+
+        window.addEventListener("resize", resizeApp);
+        window.addEventListener("orientationchange", function () {
+            setTimeout(resizeApp, 300);
+        });
+
+        // --- REGISTRASI SERVICE WORKER TERISOLASI (/pdca/) ---
+        if ("serviceWorker" in navigator) {
+            window.addEventListener("load", function () {
+                navigator.serviceWorker
+                    .register("./sw-pdca.js", { scope: "./" })
+                    .catch(function (err) {
+                        console.warn("SW PDCA gagal didaftarkan:", err);
+                    });
+            });
+        }
+
+        // --- PROMPT PASANG PWA ---
+        function isRunningStandalone() {
+            return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+                   window.navigator.standalone === true;
+        }
+
+        window.addEventListener("beforeinstallprompt", function (e) {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            if (!isRunningStandalone()) {
+                var pill = document.getElementById("pwaInstallPill");
+                if (pill) pill.style.display = "flex";
+            }
+        });
+
+        window.addEventListener("appinstalled", function () {
+            deferredInstallPrompt = null;
+            dismissPwaInstallPill();
+        });
+
+        function triggerPwaInstall() {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            deferredInstallPrompt.userChoice.then(function () {
+                deferredInstallPrompt = null;
+                dismissPwaInstallPill();
+            }).catch(function () {
+                dismissPwaInstallPill();
+            });
+        }
+
+        function dismissPwaInstallPill() {
+            var pill = document.getElementById("pwaInstallPill");
+            if (pill) pill.style.display = "none";
+        }
+
+        // Inisialisasi
+        resizeApp();
+        mountGasFrame();
+    </script>
+</body>
+</html>
